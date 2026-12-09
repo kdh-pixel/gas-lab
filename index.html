@@ -1,0 +1,72 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>
+<title>기체의 부피 가상실험</title>
+<meta name="claude:search" content="중학교 1학년 과학 3차 수행평가용 가상실험. 압력과 온도를 바꾸며 기체의 부피를 측정하고 표와 그래프로 기록한다.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* layout: tabs, then apparatus+controls beside record table+graph */
+:root{--bg:#f3f6f7;--card:#fff;--fg:#17252b;--mut:#5b6d74;--line:#cbd8dc;--acc:#0b6e7a;--on:#fff;--water:#7cc4e8;--hot:#d9532c;--f:"Noto Sans KR",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10191d;--card:#172328;--fg:#e4eef0;--mut:#93a8ae;--line:#33474e;--acc:#4cc3cf;--on:#06252a;--water:#2f7ba3;--hot:#ff8a65;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10191d;--card:#172328;--fg:#e4eef0;--mut:#93a8ae;--line:#33474e;--acc:#4cc3cf;--on:#06252a;--water:#2f7ba3;--hot:#ff8a65;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:15px/1.6 var(--f);padding-block:20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:1000px;margin:auto}h1{font-size:24px;margin:0 0 12px}h2{font-size:18px;margin:0}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:6px;padding:6px 12px;cursor:pointer}
+button[aria-pressed=true]{background:var(--acc);color:var(--on);border-color:var(--acc)}
+.goal{color:var(--mut);margin:4px 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px;min-width:0}
+svg{width:100%;height:auto;display:block}svg text{fill:var(--fg);font:12px var(--f)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}input[type=range]{width:100%;accent-color:var(--acc)}
+.read{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:8px}
+.tw{overflow:auto;max-height:240px}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{border:1px solid var(--line);padding:3px 6px;text-align:center}
+</style>
+<main>
+<h1>기체의 부피 가상실험</h1>
+<nav id="nav"></nav>
+<h2 id="title"></h2><p class="goal" id="goal"></p>
+<div class="grid">
+ <section class="card"><svg id="app" viewBox="0 0 320 260" role="img" aria-label="실험 장치"></svg><div class="read" id="read"></div><div id="ctl"></div></section>
+ <section class="card"><div class="tw"><table id="tbl"></table></div><svg id="graph" viewBox="0 0 360 260" role="img" aria-label="측정 그래프"></svg>
+ <div class="row"><button id="clear">기록 지우기</button><span class="goal" id="hint" style="margin:0"></span></div></section>
+</div>
+<p class="goal">이상적인 조건을 가정한 모의실험입니다. 실제 실험에서는 측정 오차가 생깁니다.</p>
+</main>
+<script>
+const $=i=>document.getElementById(i);
+const rect=(x,y,w,h,f,s='var(--fg)')=>`<rect x="${x}" y="${y}" width="${w}" height="${Math.max(0,h)}" fill="${f}" stroke="${s}"/>`;
+const line=(a,b,c,d,s='var(--fg)',w=1.5)=>`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="${s}" stroke-width="${w}"/>`;
+const text=(x,y,t,a='middle')=>`<text x="${x}" y="${y}" text-anchor="${a}">${t}</text>`;
+let timer=null,cur=0;const data={},state={};
+const stop=()=>{clearInterval(timer);timer=null};
+function dots(n,x,y,w,h,order){let s='';const c=6;for(let i=0;i<n;i++){const j=order?0:6;s+=`<circle cx="${x+(i%c+.5)*w/c+(Math.random()-.5)*j*2}" cy="${y+h-(Math.floor(i/c)+.5)*h/Math.ceil(n/c)+(Math.random()-.5)*j*2}" r="5" fill="var(--acc)"/>`}return s}
+function slider(label,key,min,max,step){return `<label>${label}<input type="range" id="${key}" min="${min}" max="${max}" step="${step}" value="${state[cur][key]}"></label>`}
+const EX=[
+{tab:'3차 압력–부피',title:'기체의 압력과 부피 (온도 일정)',goal:'주사기 속 기체에 가하는 압력을 바꾸며 부피를 재고, 압력과 부피의 곱을 비교합니다.',cols:['압력(기압)','부피(mL)','압력×부피'],x:0,y:1,join:1,hint:'온도는 일정, 기체의 양도 일정',
+ init:{P:1},ctl:s=>slider('압력 (기압)','P',1,3,.5),
+ view(s){const V=60/s.P,h=V*3;return[rect(110,40,100,200,'none')+dots(18,115,240-h,90,h-4)+rect(111,228-h,98,12,'var(--mut)')+line(160,228-h,160,10,'var(--fg)',8)+text(235,244-h,V.toFixed(0)+' mL','start'),`${s.P} 기압 · ${V.toFixed(1)} mL`]},
+ row:s=>[s.P,+(60/s.P).toFixed(1),+(s.P*+(60/s.P).toFixed(1)).toFixed(1)]},
+{tab:'3차 온도–부피',title:'기체의 온도와 부피 (압력 일정)',goal:'기체가 든 주사기를 담근 물의 온도를 바꾸며 부피를 잽니다. 입자의 운동으로 결과를 설명해 보세요.',cols:['온도(℃)','부피(mL)'],x:0,y:1,join:1,hint:'압력은 일정, 0 ℃에서 40 mL',
+ init:{T:0},ctl:s=>slider('물의 온도 (℃)','T',0,80,20),
+ view(s){const V=40*(1+s.T/273),h=V*3;return[rect(60,70,200,180,'var(--water)')+rect(110,30,100,210,'var(--card)')+dots(18,115,240-h,90,h-4)+rect(111,228-h,98,12,'var(--mut)')+text(265,244-h,V.toFixed(1)+' mL','start')+text(35,150,s.T+' ℃'),`${s.T} ℃ · ${V.toFixed(1)} mL · 입자 운동 ${s.T<30?'느림':s.T<60?'중간':'빠름'}`]},
+ row:s=>[s.T,+(40*(1+s.T/273)).toFixed(1)]}];
+function draw(){const e=EX[cur],s=state[cur],d=data[cur];const[a,r]=e.view(s);$('app').innerHTML=a;$('read').textContent=r;
+ $('tbl').innerHTML='<tr>'+e.cols.map(c=>`<th>${c}</th>`).join('')+'</tr>'+(d.length?d.map(w=>'<tr>'+w.map(v=>`<td>${v}</td>`).join('')+'</tr>').join(''):`<tr><td colspan="${e.cols.length}">아직 기록이 없습니다</td></tr>`);
+ const pts=d.map(w=>[w[e.x],w[e.y]]).sort((p,q)=>p[0]-q[0]);
+ const R=[[[0,3],[0,60]],[[0,80],[0,60]]][cur];
+ const X=v=>50+(v-R[0][0])/(R[0][1]-R[0][0])*290,Y=v=>220-(v-R[1][0])/(R[1][1]-R[1][0])*195;
+ let g='';for(let i=0;i<=4;i++){const xv=R[0][0]+(R[0][1]-R[0][0])*i/4,yv=R[1][0]+(R[1][1]-R[1][0])*i/4;g+=line(X(xv),25,X(xv),220,'var(--line)',1)+line(50,Y(yv),340,Y(yv),'var(--line)',1)+text(X(xv),236,+xv.toFixed(2))+text(44,Y(yv)+4,+yv.toFixed(2),'end')}
+ g+=text(195,254,e.cols[e.x])+text(8,14,e.cols[e.y],'start');
+ if(pts.length>1&&e.join)g+=`<polyline fill="none" stroke="var(--hot)" stroke-width="2" points="${pts.map(p=>X(p[0])+','+Y(p[1])).join(' ')}"/>`;
+ g+=pts.map(p=>`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="4" fill="var(--hot)"/>`).join('');$('graph').innerHTML=g}
+function show(){const e=EX[cur],s=state[cur]??={...e.init};data[cur]??=[];
+ [...$('nav').children].forEach((b,i)=>b.setAttribute('aria-pressed',i==cur));
+ $('title').textContent=e.title;$('goal').textContent=e.goal;$('hint').textContent=e.hint;
+ $('ctl').innerHTML=e.ctl(s)+(e.row?'<div class="row"><button id="rec">측정값 기록</button></div>':'');
+ e.bind?.(s);$('ctl').querySelectorAll('input').forEach(i=>i.oninput=()=>{s[i.id]=+i.value;draw()});
+ if(e.row)$('rec').onclick=()=>{const w=e.row(s);data[cur]=data[cur].filter(o=>o[0]!==w[0]).concat([w]).sort((a,b)=>a[0]-b[0]);draw()};
+ draw()}
+EX.forEach((e,i)=>{const b=document.createElement('button');b.textContent=e.tab;b.onclick=()=>{stop();cur=i;show()};$('nav').append(b)});
+$('clear').onclick=()=>{stop();data[cur]=[];draw()};
+show();
+</script>
+</body></html>
